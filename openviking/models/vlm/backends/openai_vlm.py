@@ -147,8 +147,31 @@ class OpenAIVLM(VLMBase):
         extra_body = dict(self.extra_request_body)
         if self._supports_enable_thinking():
             extra_body["enable_thinking"] = bool(thinking)
+        # llama.cpp / vLLM sampler passthrough + KV-cache reuse (fork feature,
+        # re-applied onto upstream's extra_request_body plumbing). top_k and
+        # repeat_penalty are non-standard sampler extensions routed via
+        # extra_body; backends that don't understand them ignore the fields.
+        # cache_prompt defaults ON so llama.cpp preserves and reuses the KV
+        # prefix for repeated large system prompts (e.g. memory extraction).
+        # All are configurable through vlm.extra_request_body, which takes
+        # precedence here (setdefault never overrides an explicit value);
+        # disable KV reuse with extra_request_body={"cache_prompt": false}.
+        top_k = self.config.get("top_k")
+        if top_k is not None:
+            extra_body.setdefault("top_k", int(top_k))
+        repeat_penalty = self.config.get("repeat_penalty")
+        if repeat_penalty is not None:
+            extra_body.setdefault("repeat_penalty", float(repeat_penalty))
+        if self.config.get("cache_prompt", True):
+            extra_body.setdefault("cache_prompt", True)
         if extra_body:
             kwargs["extra_body"] = extra_body
+        # top_p is part of the standard OpenAI schema; set it directly when
+        # configured (kept off reasoning models via the caller, which omits
+        # temperature/sampling for those).
+        top_p = self.config.get("top_p")
+        if top_p is not None:
+            kwargs.setdefault("top_p", float(top_p))
 
     def _update_token_usage_from_response(
         self,
