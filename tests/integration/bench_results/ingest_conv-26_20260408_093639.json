@@ -1,0 +1,163 @@
+{
+  "timestamp": "20260408_093639",
+  "server_url": "http://127.0.0.1:1933",
+  "vlm": {
+    "model": "Bonsai-8B.gguf",
+    "api_key": "lm-studio",
+    "api_base": "http://host.docker.internal:8080/v1",
+    "temperature": 0.1,
+    "max_retries": 2,
+    "provider": "openai",
+    "thinking": false,
+    "request_timeout": 90.0
+  },
+  "tenant": {
+    "account": "bench",
+    "user": "bench-locomo",
+    "agent_id": "bench-locomo"
+  },
+  "sample_id": "conv-26",
+  "sessions_ingested": 19,
+  "sessions_completed": 0,
+  "sessions_timeout": 0,
+  "sessions_failed": 19,
+  "total_time_s": 0.06,
+  "memories_total_telemetry": 0,
+  "memories_total_filesystem": 0,
+  "inventory_by_category": {},
+  "sessions": [
+    {
+      "sample_id": "conv-26",
+      "session_key": "session_1",
+      "status": "exception",
+      "time_s": 0.0,
+      "error": "All connection attempts failed"
+    },
+    {
+      "sample_id": "conv-26",
+      "session_key": "session_2",
+      "status": "exception",
+      "time_s": 0.0,
+      "error": "All connection attempts failed"
+    },
+    {
+      "sample_id": "conv-26",
+      "session_key": "session_3",
+      "status": "exception",
+      "time_s": 0.0,
+      "error": "All connection attempts failed"
+    },
+    {
+      "sample_id": "conv-26",
+      "session_key": "session_4",
+      "status": "exception",
+      "time_s": 0.0,
+      "error": "All connection attempts failed"
+    },
+    {
+      "sample_id": "conv-26",
+      "session_key": "session_5",
+      "status": "exception",
+      "time_s": 0.0,
+      "error": "All connection attempts failed"
+    },
+    {
+      "sample_id": "conv-26",
+      "session_key": "session_6",
+      "status": "exception",
+      "time_s": 0.0,
+      "error": "All connection attempts failed"
+    },
+    {
+      "sample_id": "conv-26",
+      "session_key": "session_7",
+      "status": "exception",
+      "time_s": 0.0,
+      "error": "All connection attempts failed"
+    },
+    {
+      "sample_id": "conv-26",
+      "session_key": "session_8",
+      "status": "exception",
+      "time_s": 0.0,
+      "error": "All connection attempts failed"
+    },
+    {
+      "sample_id": "conv-26",
+      "session_key": "session_9",
+      "status": "exception",
+      "time_s": 0.0,
+      "error": "All connection attempts failed"
+    },
+    {
+      "sample_id": "conv-26",
+      "session_key": "session_10",
+      "status": "exception",
+      "time_s": 0.0,
+      "error": "All connection attempts failed"
+    },
+    {
+      "sample_id": "conv-26",
+      "session_key": "session_11",
+      "status": "exception",
+      "time_s": 0.0,
+      "error": "All connection attempts failed"
+    },
+    {
+      "sample_id": "conv-26",
+      "session_key": "session_12",
+      "status": "exception",
+      "time_s": 0.0,
+      "error": "All connection attempts failed"
+    },
+    {
+      "sample_id": "conv-26",
+      "session_key": "session_13",
+      "status": "exception",
+      "time_s": 0.0,
+      "error": "All connection attempts failed"
+    },
+    {
+      "sample_id": "conv-26",
+      "session_key": "session_14",
+      "status": "exception",
+      "time_s": 0.0,
+      "error": "All connection attempts failed"
+    },
+    {
+      "sample_id": "conv-26",
+      "session_key": "session_15",
+      "status": "exception",
+      "time_s": 0.0,
+      "error": "All connection attempts failed"
+    },
+    {
+      "sample_id": "conv-26",
+      "session_key": "session_16",
+      "status": "exception",
+      "time_s": 0.0,
+      "error": "All connection attempts failed"
+    },
+    {
+      "sample_id": "conv-26",
+      "session_key": "session_17",
+      "status": "exception",
+      "time_s": 0.0,
+      "error": "All connection attempts failed"
+    },
+    {
+      "sample_id": "conv-26",
+      "session_key": "session_18",
+      "status": "exception",
+      "time_s": 0.0,
+      "error": "All connection attempts failed"
+    },
+    {
+      "sample_id": "conv-26",
+      "session_key": "session_19",
+      "status": "exception",
+      "time_s": 0.0,
+      "error": "All connection attempts failed"
+    }
+  ]
+}

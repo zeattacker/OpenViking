@@ -1,0 +1,41 @@
+{
+  "timestamp": "20260409_224801",
+  "server_url": "http://127.0.0.1:1933",
+  "vlm": {
+    "model": "qwopus-4b",
+    "api_key": "lm-studio",
+    "api_base": "http://host.docker.internal:1235/v1",
+    "temperature": 0.1,
+    "max_retries": 2,
+    "provider": "openai",
+    "thinking": false
+  },
+  "tenant": {
+    "account": "bench",
+    "user": "bench-locomo",
+    "agent_id": "bench-locomo"
+  },
+  "sample_id": "conv-26",
+  "sessions_ingested": 1,
+  "sessions_completed": 0,
+  "sessions_timeout": 0,
+  "sessions_failed": 1,
+  "total_time_s": 11.27,
+  "memories_total_telemetry": 0,
+  "memories_total_filesystem": 0,
+  "inventory_by_category": {},
+  "sessions": [
+    {
+      "sample_id": "conv-26",
+      "session_key": "session_1",
+      "session_id": "d7d37199-df3f-4918-b969-926436ea9215",
+      "message_count": 18,
+      "status": "failed",
+      "time_s": 11.27,
+      "memories_extracted": {},
+      "memories_total": 0,
+      "llm_tokens": 0,
+      "error": "'MemoryTypeRegistry' object has no attribute 'initialize_memory_files'"
+    }
+  ]
+}

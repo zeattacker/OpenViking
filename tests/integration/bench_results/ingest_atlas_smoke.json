@@ -1,0 +1,47 @@
+{
+  "timestamp": "20260409_105930",
+  "server_url": "http://127.0.0.1:1933",
+  "vlm": {
+    "model": "Sehyo/Qwen3.5-35B-A3B-NVFP4",
+    "api_key": "atlas-spark",
+    "api_base": "http://host.docker.internal:8889/v1",
+    "temperature": 0.1,
+    "max_retries": 2,
+    "provider": "openai",
+    "thinking": false
+  },
+  "tenant": {
+    "account": "bench",
+    "user": "bench-locomo",
+    "agent_id": "bench-locomo"
+  },
+  "sample_id": "conv-26",
+  "sessions_ingested": 1,
+  "sessions_completed": 1,
+  "sessions_timeout": 0,
+  "sessions_failed": 0,
+  "total_time_s": 223.17,
+  "memories_total_telemetry": 2,
+  "memories_total_filesystem": 2,
+  "inventory_by_category": {
+    "entities": 1,
+    "episodes": 1
+  },
+  "sessions": [
+    {
+      "sample_id": "conv-26",
+      "session_key": "session_1",
+      "session_id": "e141d7c1-b734-41c2-adfd-550a43ec8353",
+      "message_count": 18,
+      "status": "completed",
+      "time_s": 223.17,
+      "memories_extracted": {
+        "memory_write": 1,
+        "episode": 1
+      },
+      "memories_total": 2,
+      "llm_tokens": 0,
+      "error": null
+    }
+  ]
+}

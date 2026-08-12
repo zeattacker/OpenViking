@@ -12,6 +12,7 @@ import re
 from typing import Any, Dict, List, Optional, Tuple
 
 from openviking.models.vlm.base import ToolCall, VLMBase
+from openviking.models.vlm.structured_output import use_json_schema
 from openviking.server.identity import RequestContext
 from openviking.session.memory.dataclass import (
     DeleteId,
@@ -630,7 +631,17 @@ The final output of the model must strictly follow the JSON Schema format shown 
         if not self._disable_tools_for_iteration and self._tool_schemas:
             tools = self._tool_schemas
             tool_choice = "auto"
-        with bind_telemetry_stage("memory_extract"):
+        # Constrain the reply to the operations schema on turns where no tool
+        # is on offer — those are exactly the turns that must return final
+        # operations, and the only ones where the model has no legitimate
+        # alternative shape. Without this the schema is merely prose in the
+        # prompt, and a small model can answer with a field's own description
+        # instead of its value (fork feature; see
+        # openviking.models.vlm.structured_output).
+        schema = None if tools else self._operations_model.model_json_schema()
+        with bind_telemetry_stage("memory_extract"), use_json_schema(
+            schema, name="memory_operations"
+        ):
             response = await self.vlm.get_completion_async(
                 messages=messages,
                 tools=tools,

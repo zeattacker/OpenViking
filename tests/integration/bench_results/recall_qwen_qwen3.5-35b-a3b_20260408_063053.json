@@ -1,0 +1,56 @@
+{
+  "timestamp": "20260408_063053",
+  "server_url": "http://127.0.0.1:1933",
+  "vlm": {
+    "model": "qwen/qwen3.5-35b-a3b",
+    "api_key": "lm-studio",
+    "api_base": "http://127.0.0.1:1234/v1",
+    "temperature": 0.1,
+    "max_retries": 2,
+    "provider": "openai",
+    "thinking": false
+  },
+  "tenant": {
+    "account": "bench",
+    "user": "bench-locomo"
+  },
+  "sample": 0,
+  "qa_count": 199,
+  "recall_limit": 10,
+  "entity_expansion": true,
+  "metrics": {
+    "accuracy": 0.23115577889447236,
+    "correct": 46,
+    "total": 199,
+    "avg_time_s": 2.642155778894471,
+    "avg_recall_s": 0.4798844221105523,
+    "avg_memories_recalled": 10.0,
+    "by_category": {
+      "adversarial": {
+        "accuracy": 0.10638297872340426,
+        "correct": 5,
+        "total": 47
+      },
+      "multi-hop": {
+        "accuracy": 0.16216216216216217,
+        "correct": 6,
+        "total": 37
+      },
+      "open-domain": {
+        "accuracy": 0.32857142857142857,
+        "correct": 23,
+        "total": 70
+      },
+      "single-hop": {
+        "accuracy": 0.3125,
+        "correct": 10,
+        "total": 32
+      },
+      "temporal": {
+        "accuracy": 0.15384615384615385,
+        "correct": 2,
+        "total": 13
+      }
+    }
+  }
+}

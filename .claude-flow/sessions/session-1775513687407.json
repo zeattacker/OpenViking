@@ -1,0 +1,23 @@
+{
+  "id": "session-1775513687407",
+  "startedAt": "2026-04-06T22:14:47.407Z",
+  "cwd": "/home/nvidia/Documents/Projects/openclaw/openviking/source",
+  "context": {
+    "lastMatchedPatterns": [
+      "mem-MEMORY-openclaw-docker-setup",
+      "mem-project_p0_p2_features----",
+      "mem-reference_openstinger----",
+      "mem-project_plugin_migration----",
+      "mem-MEMORY-architecture"
+    ]
+  },
+  "metrics": {
+    "edits": 2,
+    "commands": 0,
+    "tasks": 0,
+    "errors": 0
+  },
+  "updatedAt": "2026-04-07T07:37:13.240Z",
+  "endedAt": "2026-04-07T10:08:12.933Z",
+  "duration": 42805526
+}

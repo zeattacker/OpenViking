@@ -22,6 +22,7 @@ except ImportError:
 from openviking.utils.model_retry import retry_async, retry_sync
 
 from ..base import ToolCall, VLMBase, VLMResponse
+from ..structured_output import current_response_format, looks_like_schema_rejection
 from ..registry import DEFAULT_AZURE_API_VERSION
 
 logger = get_logger(__name__)
@@ -265,6 +266,14 @@ class OpenAIVLM(VLMBase):
         if tools:
             kwargs["tools"] = tools
             kwargs["tool_choice"] = tool_choice or "auto"
+        else:
+            # Constrained decoding (fork feature) — applied only when no tools
+            # are on offer, so a turn that may legitimately answer with a tool
+            # call is never forced into the JSON schema instead. See
+            # openviking.models.vlm.structured_output.
+            response_format = current_response_format()
+            if response_format is not None:
+                kwargs["response_format"] = response_format
         return kwargs
 
     def _build_vision_kwargs(
@@ -305,6 +314,37 @@ class OpenAIVLM(VLMBase):
             kwargs["tool_choice"] = tool_choice or "auto"
         return kwargs
 
+    def _create_with_schema_fallback(self, client, kwargs: Dict[str, Any]):
+        """Chat completion, degrading gracefully if the schema is rejected.
+
+        Grammar support differs per backend and per build. A schema this model
+        server cannot compile should cost one wasted request, not the night's
+        extraction, so retry once without the constraint.
+        """
+        try:
+            return client.chat.completions.create(**kwargs)
+        except Exception as exc:
+            if "response_format" not in kwargs or not looks_like_schema_rejection(exc):
+                raise
+            logger.warning(
+                "constrained decoding rejected (%s); retrying unconstrained", exc
+            )
+            relaxed = {k: v for k, v in kwargs.items() if k != "response_format"}
+            return client.chat.completions.create(**relaxed)
+
+    async def _acreate_with_schema_fallback(self, client, kwargs: Dict[str, Any]):
+        """Async twin of :meth:`_create_with_schema_fallback`."""
+        try:
+            return await client.chat.completions.create(**kwargs)
+        except Exception as exc:
+            if "response_format" not in kwargs or not looks_like_schema_rejection(exc):
+                raise
+            logger.warning(
+                "constrained decoding rejected (%s); retrying unconstrained", exc
+            )
+            relaxed = {k: v for k, v in kwargs.items() if k != "response_format"}
+            return await client.chat.completions.create(**relaxed)
+
     def _extract_completion_content(self, response, elapsed: float) -> str:
         self._update_token_usage_from_response(response, duration_seconds=elapsed)
         content = self._extract_content_from_response(response)
@@ -330,7 +370,7 @@ class OpenAIVLM(VLMBase):
 
         def _call() -> Union[str, VLMResponse]:
             t0 = time.perf_counter()
-            response = client.chat.completions.create(**kwargs)
+            response = self._create_with_schema_fallback(client, kwargs)
             elapsed = time.perf_counter() - t0
             if tools is not None:
                 self._update_token_usage_from_response(response, duration_seconds=elapsed)
@@ -360,13 +400,14 @@ class OpenAIVLM(VLMBase):
 
         async def _call() -> Union[str, VLMResponse]:
             t0 = time.perf_counter()
-            response = await client.chat.completions.create(**kwargs)
+            response = await self._acreate_with_schema_fallback(client, kwargs)
             elapsed = time.perf_counter() - t0
             if tools is not None:
                 self._update_token_usage_from_response(response, duration_seconds=elapsed)
                 return self._build_vlm_response(response, has_tools=True)
             return await self._extract_completion_content_async(response, elapsed)
 
+        # marker: text completion (constrained-decoding path)
         # 用 tracer.info 打印请求
         tracer.info(
             f"messages={json.dumps(redact_image_data_urls(kwargs), ensure_ascii=False, indent=2)}"

@@ -1,0 +1,23 @@
+{
+  "id": "session-1775789290369",
+  "startedAt": "2026-04-10T02:48:10.369Z",
+  "cwd": "/home/nvidia/Documents/Projects/openclaw/openviking/source",
+  "context": {
+    "lastMatchedPatterns": [
+      "mem-MEMORY-zexus-virtual-office--multi-ag",
+      "mem-lobster-available-workflows",
+      "insight-1775199395929-8zfx",
+      "mem-MEMORY-qmd-document-search-layer",
+      "mem-project_topic_restructure----"
+    ]
+  },
+  "metrics": {
+    "edits": 1,
+    "commands": 0,
+    "tasks": 0,
+    "errors": 0
+  },
+  "updatedAt": "2026-04-11T16:55:53.028Z",
+  "endedAt": "2026-04-11T17:04:48.779Z",
+  "duration": 137798410
+}

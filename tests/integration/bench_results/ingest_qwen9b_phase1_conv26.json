@@ -1,0 +1,327 @@
+{
+  "timestamp": "20260409_002951",
+  "server_url": "http://127.0.0.1:1933",
+  "vlm": {
+    "model": "qwopus-9b",
+    "api_key": "lm-studio",
+    "api_base": "http://host.docker.internal:1234/v1",
+    "temperature": 0.5,
+    "top_p": 0.9,
+    "top_k": 20,
+    "max_retries": 2,
+    "provider": "openai",
+    "thinking": false
+  },
+  "tenant": {
+    "account": "bench",
+    "user": "bench-locomo",
+    "agent_id": "bench-locomo"
+  },
+  "sample_id": "conv-26",
+  "sessions_ingested": 19,
+  "sessions_completed": 19,
+  "sessions_timeout": 0,
+  "sessions_failed": 0,
+  "total_time_s": 1348.59,
+  "memories_total_telemetry": 281,
+  "memories_total_filesystem": 187,
+  "inventory_by_category": {
+    "entities": 48,
+    "episodes": 13,
+    "events": 57,
+    "preferences": 68,
+    "profile.md": 1
+  },
+  "sessions": [
+    {
+      "sample_id": "conv-26",
+      "session_key": "session_1",
+      "session_id": "d92556e4-6bf7-4481-92c9-98e4c4830b5d",
+      "message_count": 18,
+      "status": "completed",
+      "time_s": 63.3,
+      "memories_extracted": {
+        "memory_write": 12,
+        "episode": 1
+      },
+      "memories_total": 13,
+      "llm_tokens": 0,
+      "error": null
+    },
+    {
+      "sample_id": "conv-26",
+      "session_key": "session_2",
+      "session_id": "1aac4a16-5496-4764-b673-59cbe7039935",
+      "message_count": 17,
+      "status": "completed",
+      "time_s": 60.22,
+      "memories_extracted": {
+        "memory_write": 9,
+        "episode": 1
+      },
+      "memories_total": 10,
+      "llm_tokens": 0,
+      "error": null
+    },
+    {
+      "sample_id": "conv-26",
+      "session_key": "session_3",
+      "session_id": "e0bcdbcb-286c-4907-a639-50125b4324a0",
+      "message_count": 23,
+      "status": "completed",
+      "time_s": 69.54,
+      "memories_extracted": {
+        "memory_write": 11,
+        "episode": 1
+      },
+      "memories_total": 12,
+      "llm_tokens": 0,
+      "error": null
+    },
+    {
+      "sample_id": "conv-26",
+      "session_key": "session_4",
+      "session_id": "11d851ff-6420-4e44-9282-2b1666825a6d",
+      "message_count": 18,
+      "status": "completed",
+      "time_s": 68.5,
+      "memories_extracted": {
+        "memory_write": 14,
+        "episode": 1
+      },
+      "memories_total": 15,
+      "llm_tokens": 0,
+      "error": null
+    },
+    {
+      "sample_id": "conv-26",
+      "session_key": "session_5",
+      "session_id": "acb41c9c-e4e6-4a11-af9e-a875fa517fe1",
+      "message_count": 16,
+      "status": "completed",
+      "time_s": 68.95,
+      "memories_extracted": {
+        "memory_write": 14,
+        "episode": 1
+      },
+      "memories_total": 15,
+      "llm_tokens": 0,
+      "error": null
+    },
+    {
+      "sample_id": "conv-26",
+      "session_key": "session_6",
+      "session_id": "d409e16f-e3b2-4703-898d-f070e72245d5",
+      "message_count": 16,
+      "status": "completed",
+      "time_s": 66.86,
+      "memories_extracted": {
+        "memory_write": 16,
+        "memory_edit": 1,
+        "episode": 1
+      },
+      "memories_total": 18,
+      "llm_tokens": 0,
+      "error": null
+    },
+    {
+      "sample_id": "conv-26",
+      "session_key": "session_7",
+      "session_id": "07aa750a-24df-48e5-aedd-e897704b66d8",
+      "message_count": 27,
+      "status": "completed",
+      "time_s": 62.93,
+      "memories_extracted": {
+        "memory_write": 9,
+        "episode": 1
+      },
+      "memories_total": 10,
+      "llm_tokens": 0,
+      "error": null
+    },
+    {
+      "sample_id": "conv-26",
+      "session_key": "session_8",
+      "session_id": "eb43795f-fa01-4c01-b5ff-272c2802f6e7",
+      "message_count": 39,
+      "status": "completed",
+      "time_s": 80.17,
+      "memories_extracted": {
+        "memory_write": 18,
+        "episode": 1
+      },
+      "memories_total": 19,
+      "llm_tokens": 0,
+      "error": null
+    },
+    {
+      "sample_id": "conv-26",
+      "session_key": "session_9",
+      "session_id": "07617463-0381-4da5-b868-6f778698d139",
+      "message_count": 17,
+      "status": "completed",
+      "time_s": 67.42,
+      "memories_extracted": {
+        "memory_write": 13,
+        "memory_edit": 1,
+        "episode": 1
+      },
+      "memories_total": 15,
+      "llm_tokens": 0,
+      "error": null
+    },
+    {
+      "sample_id": "conv-26",
+      "session_key": "session_10",
+      "session_id": "01bb10dc-1310-487b-8824-f245d98e01f0",
+      "message_count": 24,
+      "status": "completed",
+      "time_s": 62.47,
+      "memories_extracted": {
+        "memory_write": 15,
+        "episode": 1
+      },
+      "memories_total": 16,
+      "llm_tokens": 0,
+      "error": null
+    },
+    {
+      "sample_id": "conv-26",
+      "session_key": "session_11",
+      "session_id": "4cf6007f-45ca-4824-804f-0da5c6364f48",
+      "message_count": 17,
+      "status": "completed",
+      "time_s": 68.0,
+      "memories_extracted": {
+        "memory_write": 12,
+        "episode": 1
+      },
+      "memories_total": 13,
+      "llm_tokens": 0,
+      "error": null
+    },
+    {
+      "sample_id": "conv-26",
+      "session_key": "session_12",
+      "session_id": "10c4a77f-de81-4417-aad9-1ddd76a19a87",
+      "message_count": 21,
+      "status": "completed",
+      "time_s": 75.61,
+      "memories_extracted": {
+        "memory_write": 16,
+        "memory_edit": 1,
+        "episode": 1
+      },
+      "memories_total": 18,
+      "llm_tokens": 0,
+      "error": null
+    },
+    {
+      "sample_id": "conv-26",
+      "session_key": "session_13",
+      "session_id": "0c9f710e-abc0-498f-97e0-8e377f7fd230",
+      "message_count": 18,
+      "status": "completed",
+      "time_s": 62.91,
+      "memories_extracted": {
+        "memory_write": 12,
+        "episode": 1
+      },
+      "memories_total": 13,
+      "llm_tokens": 0,
+      "error": null
+    },
+    {
+      "sample_id": "conv-26",
+      "session_key": "session_14",
+      "session_id": "5891ae5c-aa34-465d-8416-b5127774a99a",
+      "message_count": 35,
+      "status": "completed",
+      "time_s": 89.83,
+      "memories_extracted": {
+        "memory_write": 19,
+        "memory_edit": 1,
+        "episode": 1
+      },
+      "memories_total": 21,
+      "llm_tokens": 0,
+      "error": null
+    },
+    {
+      "sample_id": "conv-26",
+      "session_key": "session_15",
+      "session_id": "85c2cb94-0df4-496d-8971-d6e89e147a6c",
+      "message_count": 28,
+      "status": "completed",
+      "time_s": 69.06,
+      "memories_extracted": {
+        "memory_write": 13,
+        "episode": 1
+      },
+      "memories_total": 14,
+      "llm_tokens": 0,
+      "error": null
+    },
+    {
+      "sample_id": "conv-26",
+      "session_key": "session_16",
+      "session_id": "47dd3129-f888-4741-90b0-93ef9c3502a9",
+      "message_count": 20,
+      "status": "completed",
+      "time_s": 93.23,
+      "memories_extracted": {
+        "memory_write": 19,
+        "episode": 1
+      },
+      "memories_total": 20,
+      "llm_tokens": 0,
+      "error": null
+    },
+    {
+      "sample_id": "conv-26",
+      "session_key": "session_17",
+      "session_id": "f8f2cec5-beb2-44f9-a567-780599a662ed",
+      "message_count": 26,
+      "status": "completed",
+      "time_s": 106.47,
+      "memories_extracted": {
+        "memory_write": 21,
+        "memory_edit": 1,
+        "episode": 1
+      },
+      "memories_total": 23,
+      "llm_tokens": 0,
+      "error": null
+    },
+    {
+      "sample_id": "conv-26",
+      "session_key": "session_18",
+      "session_id": "79355a10-654d-41a5-aea0-c61f6032ba4a",
+      "message_count": 24,
+      "status": "completed",
+      "time_s": 51.24,
+      "memories_extracted": {
+        "memory_write": 7,
+        "episode": 1
+      },
+      "memories_total": 8,
+      "llm_tokens": 0,
+      "error": null
+    },
+    {
+      "sample_id": "conv-26",
+      "session_key": "session_19",
+      "session_id": "787107bd-d163-4568-9133-10b2dcef17be",
+      "message_count": 15,
+      "status": "completed",
+      "time_s": 61.88,
+      "memories_extracted": {
+        "memory_write": 7,
+        "episode": 1
+      },
+      "memories_total": 8,
+      "llm_tokens": 0,
+      "error": null
+    }
+  ]
+}

@@ -1,0 +1,332 @@
+{
+  "timestamp": "20260410_085630",
+  "server_url": "http://127.0.0.1:1933",
+  "vlm": {
+    "model": "qwopus-4b",
+    "api_key": "lm-studio",
+    "api_base": "http://host.docker.internal:1235/v1",
+    "temperature": 0.1,
+    "max_retries": 2,
+    "provider": "openai",
+    "thinking": false
+  },
+  "tenant": {
+    "account": "bench",
+    "user": "bench-locomo",
+    "agent_id": "bench-locomo"
+  },
+  "sample_id": "conv-26",
+  "sessions_ingested": 19,
+  "sessions_completed": 19,
+  "sessions_timeout": 0,
+  "sessions_failed": 0,
+  "total_time_s": 1326.81,
+  "memories_total_telemetry": 144,
+  "memories_total_filesystem": 75,
+  "inventory_by_category": {
+    "entities": 22,
+    "episodes": 17,
+    "events": 24,
+    "preferences": 11,
+    "profile.md": 1
+  },
+  "sessions": [
+    {
+      "sample_id": "conv-26",
+      "session_key": "session_1",
+      "session_id": "7d701b9a-8f46-4125-b69a-2aed0bb16f0d",
+      "message_count": 18,
+      "status": "completed",
+      "time_s": 31.97,
+      "memories_extracted": {
+        "memory_write": 4,
+        "episode": 1
+      },
+      "memories_total": 5,
+      "llm_tokens": 0,
+      "error": null
+    },
+    {
+      "sample_id": "conv-26",
+      "session_key": "session_2",
+      "session_id": "094eccf4-00a0-472d-9168-8deda120a58f",
+      "message_count": 17,
+      "status": "completed",
+      "time_s": 42.55,
+      "memories_extracted": {
+        "memory_write": 5,
+        "memory_edit": 1,
+        "episode": 1
+      },
+      "memories_total": 7,
+      "llm_tokens": 0,
+      "error": null
+    },
+    {
+      "sample_id": "conv-26",
+      "session_key": "session_3",
+      "session_id": "0d33ced6-93ad-4087-b2f5-56fac53265eb",
+      "message_count": 23,
+      "status": "completed",
+      "time_s": 55.74,
+      "memories_extracted": {
+        "memory_write": 7,
+        "memory_edit": 1,
+        "episode": 1
+      },
+      "memories_total": 9,
+      "llm_tokens": 0,
+      "error": null
+    },
+    {
+      "sample_id": "conv-26",
+      "session_key": "session_4",
+      "session_id": "34f91788-6645-4d32-a250-e5aa3bcc01cf",
+      "message_count": 18,
+      "status": "completed",
+      "time_s": 60.88,
+      "memories_extracted": {
+        "memory_write": 4,
+        "memory_edit": 2,
+        "episode": 1
+      },
+      "memories_total": 7,
+      "llm_tokens": 0,
+      "error": null
+    },
+    {
+      "sample_id": "conv-26",
+      "session_key": "session_5",
+      "session_id": "28763039-c71c-47f1-8b0e-38d962800f68",
+      "message_count": 16,
+      "status": "completed",
+      "time_s": 49.63,
+      "memories_extracted": {
+        "memory_write": 4,
+        "memory_edit": 1,
+        "episode": 1
+      },
+      "memories_total": 6,
+      "llm_tokens": 0,
+      "error": null
+    },
+    {
+      "sample_id": "conv-26",
+      "session_key": "session_6",
+      "session_id": "a66d921a-bc27-446d-8071-3b292780286e",
+      "message_count": 16,
+      "status": "completed",
+      "time_s": 53.19,
+      "memories_extracted": {
+        "memory_write": 5,
+        "memory_edit": 1,
+        "episode": 1
+      },
+      "memories_total": 7,
+      "llm_tokens": 0,
+      "error": null
+    },
+    {
+      "sample_id": "conv-26",
+      "session_key": "session_7",
+      "session_id": "e3ed93df-61a3-42ec-95e4-441d1b8293a5",
+      "message_count": 27,
+      "status": "completed",
+      "time_s": 67.41,
+      "memories_extracted": {
+        "memory_write": 8,
+        "memory_edit": 1,
+        "episode": 1
+      },
+      "memories_total": 10,
+      "llm_tokens": 0,
+      "error": null
+    },
+    {
+      "sample_id": "conv-26",
+      "session_key": "session_8",
+      "session_id": "7349e4d9-c284-47bc-9cfc-b1ea1e8816d5",
+      "message_count": 39,
+      "status": "completed",
+      "time_s": 51.26,
+      "memories_extracted": {
+        "memory_write": 4,
+        "episode": 1
+      },
+      "memories_total": 5,
+      "llm_tokens": 0,
+      "error": null
+    },
+    {
+      "sample_id": "conv-26",
+      "session_key": "session_9",
+      "session_id": "7cde26eb-d886-4400-b8ab-069f2bb20add",
+      "message_count": 17,
+      "status": "completed",
+      "time_s": 57.34,
+      "memories_extracted": {
+        "memory_write": 5,
+        "memory_edit": 1,
+        "episode": 1
+      },
+      "memories_total": 7,
+      "llm_tokens": 0,
+      "error": null
+    },
+    {
+      "sample_id": "conv-26",
+      "session_key": "session_10",
+      "session_id": "e52b2550-a677-4388-8e9d-015d0d95ac52",
+      "message_count": 24,
+      "status": "completed",
+      "time_s": 76.03,
+      "memories_extracted": {
+        "memory_write": 6,
+        "memory_edit": 2,
+        "episode": 1
+      },
+      "memories_total": 9,
+      "llm_tokens": 0,
+      "error": null
+    },
+    {
+      "sample_id": "conv-26",
+      "session_key": "session_11",
+      "session_id": "1df3dfc2-4861-454a-81fb-7ce9e383a499",
+      "message_count": 17,
+      "status": "completed",
+      "time_s": 53.83,
+      "memories_extracted": {
+        "memory_write": 5,
+        "memory_edit": 1,
+        "episode": 1
+      },
+      "memories_total": 7,
+      "llm_tokens": 0,
+      "error": null
+    },
+    {
+      "sample_id": "conv-26",
+      "session_key": "session_12",
+      "session_id": "0ff9b101-d2f4-4345-b56b-57e631054f61",
+      "message_count": 21,
+      "status": "completed",
+      "time_s": 39.69,
+      "memories_extracted": {
+        "memory_write": 5,
+        "episode": 1
+      },
+      "memories_total": 6,
+      "llm_tokens": 0,
+      "error": null
+    },
+    {
+      "sample_id": "conv-26",
+      "session_key": "session_13",
+      "session_id": "0e6a96b6-aa76-415a-b138-06b25f786c08",
+      "message_count": 18,
+      "status": "completed",
+      "time_s": 57.2,
+      "memories_extracted": {
+        "memory_write": 5,
+        "memory_edit": 2,
+        "episode": 1
+      },
+      "memories_total": 8,
+      "llm_tokens": 0,
+      "error": null
+    },
+    {
+      "sample_id": "conv-26",
+      "session_key": "session_14",
+      "session_id": "e1ba43ef-9ab5-47e3-bc4e-2c264578d2a3",
+      "message_count": 35,
+      "status": "completed",
+      "time_s": 91.73,
+      "memories_extracted": {
+        "memory_write": 18,
+        "memory_edit": 1,
+        "episode": 1
+      },
+      "memories_total": 20,
+      "llm_tokens": 0,
+      "error": null
+    },
+    {
+      "sample_id": "conv-26",
+      "session_key": "session_15",
+      "session_id": "3fa87742-c990-4a5b-a472-60e511d2a9ff",
+      "message_count": 28,
+      "status": "completed",
+      "time_s": 292.98,
+      "memories_extracted": {},
+      "memories_total": 0,
+      "llm_tokens": 0,
+      "error": null
+    },
+    {
+      "sample_id": "conv-26",
+      "session_key": "session_16",
+      "session_id": "339fe139-050e-426e-b889-9f387a3e8fde",
+      "message_count": 20,
+      "status": "completed",
+      "time_s": 65.42,
+      "memories_extracted": {
+        "memory_write": 5,
+        "memory_edit": 1,
+        "episode": 1
+      },
+      "memories_total": 7,
+      "llm_tokens": 0,
+      "error": null
+    },
+    {
+      "sample_id": "conv-26",
+      "session_key": "session_17",
+      "session_id": "a86f3adb-e5fc-4cf0-a842-d2d8fb1af33e",
+      "message_count": 26,
+      "status": "completed",
+      "time_s": 56.24,
+      "memories_extracted": {
+        "memory_write": 7,
+        "memory_edit": 1,
+        "episode": 1
+      },
+      "memories_total": 9,
+      "llm_tokens": 0,
+      "error": null
+    },
+    {
+      "sample_id": "conv-26",
+      "session_key": "session_18",
+      "session_id": "36f7a4ba-25e3-4864-9605-757938c836ae",
+      "message_count": 24,
+      "status": "completed",
+      "time_s": 49.75,
+      "memories_extracted": {
+        "memory_write": 6,
+        "memory_edit": 1,
+        "episode": 1
+      },
+      "memories_total": 8,
+      "llm_tokens": 0,
+      "error": null
+    },
+    {
+      "sample_id": "conv-26",
+      "session_key": "session_19",
+      "session_id": "2ac06c55-7e88-44a5-aca2-685bcef40468",
+      "message_count": 15,
+      "status": "completed",
+      "time_s": 73.96,
+      "memories_extracted": {
+        "memory_write": 5,
+        "memory_edit": 1,
+        "episode": 1
+      },
+      "memories_total": 7,
+      "llm_tokens": 0,
+      "error": null
+    }
+  ]
+}

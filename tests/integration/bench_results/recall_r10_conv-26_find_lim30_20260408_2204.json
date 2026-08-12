@@ -1,0 +1,31 @@
+{
+  "timestamp": "2026-04-08T22:04:34.510129",
+  "sample_id": "conv-26",
+  "endpoint": "find",
+  "memory_limit": 30,
+  "questions": 197,
+  "skipped_no_evidence": 2,
+  "empty_finds": 0,
+  "avg_recall": 0.7052453468697124,
+  "avg_sessions_covered": 10.289340101522843,
+  "time_s": 35.889305845004856,
+  "per_category": {
+    "multi-hop": 0.7567567567567568,
+    "temporal": 0.696969696969697,
+    "single-hop": 0.6958333333333333,
+    "open-domain": 0.6857142857142857,
+    "adversarial": 0.7021276595744681
+  },
+  "per_category_n": {
+    "multi-hop": 37,
+    "temporal": 11,
+    "single-hop": 32,
+    "open-domain": 70,
+    "adversarial": 47
+  },
+  "distribution": {
+    "perfect": 131,
+    "partial": 16,
+    "zero": 50
+  }
+}

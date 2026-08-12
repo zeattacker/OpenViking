@@ -1,0 +1,14 @@
+{
+  "id": "session-1775149271335",
+  "startedAt": "2026-04-02T17:01:11.335Z",
+  "cwd": "/home/nvidia/Documents/Projects/openclaw/openviking/source/examples/openclaw-plugin",
+  "context": {},
+  "metrics": {
+    "edits": 0,
+    "commands": 0,
+    "tasks": 0,
+    "errors": 0
+  },
+  "endedAt": "2026-04-02T17:03:07.801Z",
+  "duration": 116466
+}

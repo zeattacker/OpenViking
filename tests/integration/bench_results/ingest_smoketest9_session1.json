@@ -1,0 +1,45 @@
+{
+  "timestamp": "20260408_151108",
+  "server_url": "http://127.0.0.1:1933",
+  "vlm": {
+    "model": "Bonsai-8B.gguf",
+    "api_key": "lm-studio",
+    "api_base": "http://host.docker.internal:8080/v1",
+    "temperature": 0.1,
+    "max_retries": 2,
+    "provider": "openai",
+    "thinking": false
+  },
+  "tenant": {
+    "account": "bench",
+    "user": "bench-locomo",
+    "agent_id": "bench-locomo"
+  },
+  "sample_id": "conv-26",
+  "sessions_ingested": 1,
+  "sessions_completed": 1,
+  "sessions_timeout": 0,
+  "sessions_failed": 0,
+  "total_time_s": 33.55,
+  "memories_total_telemetry": 1,
+  "memories_total_filesystem": 1,
+  "inventory_by_category": {
+    "episodes": 1
+  },
+  "sessions": [
+    {
+      "sample_id": "conv-26",
+      "session_key": "session_1",
+      "session_id": "f26db9d5-dd27-4c0c-adeb-a107afe07bf6",
+      "message_count": 18,
+      "status": "completed",
+      "time_s": 33.54,
+      "memories_extracted": {
+        "episode": 1
+      },
+      "memories_total": 1,
+      "llm_tokens": 0,
+      "error": null
+    }
+  ]
+}

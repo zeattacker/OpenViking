@@ -1,0 +1,29 @@
+{
+  "model": "bonsai",
+  "overall_accuracy": 0.1,
+  "total_correct": 1,
+  "total_count": 10,
+  "avg_time_s": 0.11099999999999999,
+  "by_category": {
+    "adversarial": {
+      "accuracy": 0.0,
+      "correct": 0,
+      "total": 1
+    },
+    "multi-hop": {
+      "accuracy": 0.0,
+      "correct": 0,
+      "total": 5
+    },
+    "single-hop": {
+      "accuracy": 0.0,
+      "correct": 0,
+      "total": 3
+    },
+    "temporal": {
+      "accuracy": 1.0,
+      "correct": 1,
+      "total": 1
+    }
+  }
+}

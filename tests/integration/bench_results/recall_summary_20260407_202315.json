@@ -1,0 +1,45 @@
+{
+  "timestamp": "20260407_202315",
+  "server_url": "http://127.0.0.1:1933",
+  "tenant": {
+    "account": "bench",
+    "user": "bench-locomo"
+  },
+  "sample": 0,
+  "qa_count": 5,
+  "recall_limit": 10,
+  "entity_expansion": true,
+  "models": {
+    "qwen": {
+      "label": "Qwen3.5-35B-A3B",
+      "accuracy": 0.8,
+      "correct": 4,
+      "total": 5,
+      "avg_time_s": 3.7960000000000003,
+      "avg_recall_s": 0.6043999999999998,
+      "avg_memories_recalled": 12.8,
+      "by_category": {
+        "adversarial": {
+          "accuracy": 0.0,
+          "correct": 0,
+          "total": 1
+        },
+        "multi-hop": {
+          "accuracy": 1.0,
+          "correct": 2,
+          "total": 2
+        },
+        "single-hop": {
+          "accuracy": 1.0,
+          "correct": 1,
+          "total": 1
+        },
+        "temporal": {
+          "accuracy": 1.0,
+          "correct": 1,
+          "total": 1
+        }
+      }
+    }
+  }
+}
