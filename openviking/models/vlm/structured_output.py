@@ -69,12 +69,18 @@ def current_response_format() -> Optional[Dict[str, Any]]:
     active = _active_schema.get()
     if not active:
         return None
+    # No "strict": the operations contract has genuinely optional fields, and
+    # strict mode's convention is that every property is required. Forcing
+    # `delete_ids` to be present makes the model populate it — on 2026-08-12 a
+    # strict run deleted three memories it had itself written one round
+    # earlier. Upstream already guards the same tendency by hiding the field
+    # entirely when no schema supports deletion (schema_model_generator.py:224,
+    # "prevents the LLM from hallucinating fake deletes").
     return {
         "type": "json_schema",
         "json_schema": {
             "name": active["name"],
             "schema": active["schema"],
-            "strict": True,
         },
     }
 
