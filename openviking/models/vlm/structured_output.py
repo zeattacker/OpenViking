@@ -41,8 +41,25 @@ _DISABLED_VALUES = {"0", "false", "no", "off"}
 
 
 def enabled() -> bool:
-    """Read the toggle every time so it can be flipped without a rebuild."""
-    return os.environ.get("OPENVIKING_VLM_JSON_SCHEMA", "1").strip().lower() \
+    """Read the toggle every time so it can be flipped without a rebuild.
+
+    Default OFF. Measured 2026-08-12 against Qwen3.6-35B-A3B: constraining the
+    operations schema reliably suppressed entity extraction. Six constrained
+    rounds produced zero entity pages, where unconstrained runs on identical
+    input produced five in the first round. Events kept churning — each round
+    added two or three and deleted one — instead of converging.
+
+    The likely reason is that a grammar lets generation take the cheapest
+    valid path, and an empty ``entities`` array is valid and cheap; the prose
+    instructions that push the model to populate it carry no weight once the
+    state machine is in charge. Shape safety cost more than it bought: entity
+    pages are the point of the wiki.
+
+    The mechanism is kept because it is sound and may pay off with a stronger
+    model or a narrower per-field schema rather than the whole operations
+    contract.
+    """
+    return os.environ.get("OPENVIKING_VLM_JSON_SCHEMA", "0").strip().lower() \
         not in _DISABLED_VALUES
 
 
