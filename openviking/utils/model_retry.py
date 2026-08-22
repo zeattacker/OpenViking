@@ -151,6 +151,16 @@ TRANSIENT_API_ERROR_PATTERNS = (
     "ratelimit",
     "requestbursttoofast",
     "timeout",
+    # `openai.APITimeoutError` stringifies as "Request timed out." — two
+    # words — so neither "timeout" nor the space-stripped "requesttimedout."
+    # matched it, and a client-side timeout was classified UNKNOWN and never
+    # retried. Measured against BytePlus Ark on 2026-08-21/22: it
+    # intermittently hangs a chat completion outright, three memory
+    # extractions died on one 900s timeout each, and `max_retries` never
+    # fired. The same document that returned nothing on the first attempt
+    # returned 13 records on the second.
+    "timed out",
+    "timedout",
     "connectionerror",
     "connection refused",
     "connection reset",

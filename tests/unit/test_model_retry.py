@@ -21,6 +21,7 @@ from openviking.utils.model_retry import (
     ERROR_CLASS_UNKNOWN,
     classify_api_error,
     extract_metric_error_code,
+    is_retryable_api_error,
     retry_async,
     retry_sync,
 )
@@ -370,3 +371,23 @@ def test_numeric_status_code_with_compact_error_code_context_still_matches():
     assert classify_api_error(RuntimeError("Error code:413-Payload Too Large")) == (
         ERROR_CLASS_INPUT_TOO_LARGE
     )
+
+
+def test_client_side_timeout_is_transient():
+    """"Request timed out." must retry.
+
+    `openai.APITimeoutError` carries exactly that message. Before 2026-08-22
+    the pattern list held only "timeout", which matches neither the message
+    nor its space-stripped form ("requesttimedout."), so a hung request was
+    classified UNKNOWN and `max_retries` never fired — one hang lost a whole
+    memory extraction.
+    """
+    assert classify_api_error(RuntimeError("Request timed out.")) == ERROR_CLASS_TRANSIENT
+    assert classify_api_error(RuntimeError("request timed out")) == ERROR_CLASS_TRANSIENT
+    assert is_retryable_api_error(RuntimeError("Request timed out."))
+
+
+def test_a_timeout_wrapped_in_a_cause_is_still_transient():
+    outer = RuntimeError("Memory extraction failed")
+    outer.__cause__ = RuntimeError("Request timed out.")
+    assert classify_api_error(outer) == ERROR_CLASS_TRANSIENT
