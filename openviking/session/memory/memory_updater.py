@@ -82,6 +82,17 @@ logger = get_logger(__name__)
 
 _SOURCE_URI_FIELD = "source_uri"
 
+# "Is this string in the conversation?" is not the whole question. Replaying
+# the 31 broken citations of 2026-08-27 against the rule below, 21 were fixed
+# and 9 survived — every one of them the same shape:
+#
+#     work kanban task t_c4e8543a
+#
+# That is the worker describing its own card, not a citation. It occurs in the
+# conversation verbatim, so a presence test keeps it, and it will never open.
+# A citation has to look like one before presence is worth asking about.
+_URI_SHAPE = re.compile(r"^[a-z][a-z0-9+.-]*://\S")
+
 
 def _conversation_text(extract_context: Any) -> str:
     """Everything said in the conversation being extracted, as one string."""
@@ -151,7 +162,8 @@ def ground_source_uri(
         # changes, and one invented line must not discard the real ones.
         lines = [ln for ln in written.splitlines() if ln.strip()]
         kept = [ln for ln in lines
-                if ln.strip() in already or ln.strip() in conversation]
+                if ln.strip() in already
+                or (_URI_SHAPE.match(ln.strip()) and ln.strip() in conversation)]
         if kept:
             if len(kept) != len(lines):
                 metadata[_SOURCE_URI_FIELD] = "\n".join(kept)
