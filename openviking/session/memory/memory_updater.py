@@ -107,6 +107,7 @@ def ground_source_uri(
     source: Any,
     extract_context: Any,
     target_uri: str,
+    previous: Optional[str] = None,
 ) -> Optional[str]:
     """Keep the cited URIs the conversation contains; replace the rest.
 
@@ -130,10 +131,21 @@ def ground_source_uri(
             # default: this path is also taken by non-conversation writes.
             return None
 
+        # A citation this record already carried is left alone. It was
+        # grounded when the record was created, against the conversation that
+        # created it, and the one happening now has no reason to repeat it.
+        # Without this, an update re-grounds an old correct citation against
+        # new text that never mentions it and replaces it with today's
+        # session — which is how a 2026-08-22 commitment would have lost the
+        # notulensi it was made in.
+        already = {ln.strip() for ln in (previous or "").splitlines()
+                   if ln.strip()}
+
         # Line-wise: a commitment appends one URI per line as its status
         # changes, and one invented line must not discard the real ones.
         lines = [ln for ln in written.splitlines() if ln.strip()]
-        kept = [ln for ln in lines if ln.strip() in conversation]
+        kept = [ln for ln in lines
+                if ln.strip() in already or ln.strip() in conversation]
         if kept:
             if len(kept) != len(lines):
                 metadata[_SOURCE_URI_FIELD] = "\n".join(kept)
@@ -1143,12 +1155,6 @@ class MemoryUpdater:
             source_trace_id = _operation_trace_id(resolved_op)
             if source_trace_id:
                 metadata["last_update_trace_id"] = source_trace_id
-            grounded = ground_source_uri(
-                metadata, schema=schema, source=source,
-                extract_context=extract_context, target_uri=uri)
-            if grounded:
-                logger.info("[memory_updater] source_uri: %s (uri=%s)",
-                            grounded, uri)
             # Process fields defined in schema (apply merge_op)
             for field in schema.fields:
                 if field.name in resolved_op.memory_fields:
@@ -1175,6 +1181,22 @@ class MemoryUpdater:
                             metadata[field.name] = current_value
                         continue
                     metadata[field.name] = new_value
+
+            # After the field loop, never before: the loop rebuilds every
+            # schema field from the LLM's own values through its merge_op, so
+            # a citation grounded earlier is silently replaced by the invented
+            # one it was grounding away. Measured on the first live extraction
+            # after this patch shipped — the log said grounded, the file said
+            # otherwise.
+            grounded = ground_source_uri(
+                metadata, schema=schema, source=source,
+                extract_context=extract_context, target_uri=uri,
+                previous=(old_content.extra_fields.get(_SOURCE_URI_FIELD)
+                          if old_content and old_content.extra_fields
+                          else None))
+            if grounded:
+                logger.info("[memory_updater] source_uri: %s (uri=%s)",
+                            grounded, uri)
 
             # Preserve system-managed metadata from the old file that is not
             # covered by the schema. These fields are written by the system,
