@@ -49,6 +49,113 @@ from openviking_cli.utils import VikingURI, get_logger
 
 logger = get_logger(__name__)
 
+
+# -- source_uri grounding ---------------------------------------------------
+#
+# Zexus patch. Memories extracted from a CONVERSATION were citing documents
+# that do not exist. Measured on two consecutive nights of the Zexus shift:
+# 27 of 57 records on 2026-08-26 and 31 of 57 on 2026-08-27 -- around half --
+# named a `qmd://` path assembled from a naming convention, a kanban card id,
+# or a standup transcript. None of those files exist. A colleague clicking the
+# citation finds nothing, and cannot tell an invented one from a moved file.
+#
+# The cause is structural rather than a weak prompt: the extractor is reading
+# people talking ABOUT documents, the path is not on the page, and a required
+# field has to be filled with something. Tightening the field description was
+# tried first, and moved the number the wrong way (47% -> 54%).
+#
+# So the system fills it instead of asking. A URI the conversation actually
+# contains is kept -- those are the real citations, and the majority of the
+# good ones. Anything else is replaced by the session the memory came from,
+# which is both true and resolvable: `viking://user/<u>/sessions/<id>` lists
+# over the fs API.
+#
+# Self-contained on purpose. This has to be re-applied after an upstream
+# merge, and a patch touching one call site is one a future reader can
+# re-apply from the diff alone.
+
+_SOURCE_URI_FIELD = "source_uri"
+
+
+def _conversation_text(extract_context: Any) -> str:
+    """Everything said in the conversation being extracted, as one string."""
+    out: List[str] = []
+    for message in (getattr(extract_context, "messages", None) or []):
+        content = getattr(message, "content", None)
+        if isinstance(content, str) and content:
+            out.append(content)
+        for part in (getattr(message, "parts", None) or []):
+            text = getattr(part, "text", None)
+            if isinstance(text, str) and text:
+                out.append(text)
+    return "\n".join(out)
+
+
+def _session_uri(target_uri: str, session_id: Optional[str]) -> Optional[str]:
+    """`viking://user/<u>/sessions/<id>`, taking the user from the target."""
+    if not session_id or not target_uri.startswith("viking://user/"):
+        return None
+    rest = target_uri[len("viking://user/"):]
+    user = rest.split("/", 1)[0]
+    return "viking://user/%s/sessions/%s" % (user, session_id) if user else None
+
+
+def ground_source_uri(
+    metadata: Dict[str, Any],
+    *,
+    schema: Any,
+    source: Any,
+    extract_context: Any,
+    target_uri: str,
+) -> Optional[str]:
+    """Keep the cited URIs the conversation contains; replace the rest.
+
+    Returns a short reason when the value was changed, for the log, or None.
+    Mutates ``metadata`` in place. Never raises: a memory that cannot be
+    grounded is still a memory, and losing the write would cost more than the
+    citation it was going to carry.
+    """
+    try:
+        names = {getattr(f, "name", None)
+                 for f in (getattr(schema, "fields", None) or [])}
+        if _SOURCE_URI_FIELD not in names:
+            return None
+        written = metadata.get(_SOURCE_URI_FIELD)
+        if not isinstance(written, str) or not written.strip():
+            return None
+
+        conversation = _conversation_text(extract_context)
+        if not conversation:
+            # Nothing to check against. Leaving the value alone is the honest
+            # default: this path is also taken by non-conversation writes.
+            return None
+
+        # Line-wise: a commitment appends one URI per line as its status
+        # changes, and one invented line must not discard the real ones.
+        lines = [ln for ln in written.splitlines() if ln.strip()]
+        kept = [ln for ln in lines if ln.strip() in conversation]
+        if kept:
+            if len(kept) != len(lines):
+                metadata[_SOURCE_URI_FIELD] = "\n".join(kept)
+                return "dropped %d cited URI(s) absent from the conversation" % (
+                    len(lines) - len(kept))
+            return None
+
+        session_uri = _session_uri(
+            target_uri,
+            getattr(source, "session_id", None) if source else None)
+        if session_uri:
+            metadata[_SOURCE_URI_FIELD] = session_uri
+            return "no cited URI occurs in the conversation; cited the session"
+        # No session to point at either. An absent citation is a fact; an
+        # invented one is a claim, and only one of the two can be corrected
+        # later by whoever reads it.
+        metadata.pop(_SOURCE_URI_FIELD, None)
+        return "no cited URI occurs in the conversation and no session to cite"
+    except Exception as exc:  # noqa: BLE001
+        logger.warning("[memory_updater] source_uri grounding skipped: %s", exc)
+        return None
+
 _MEMORY_ABSTRACT_MAX_BYTES = 50_000
 _EXTRACTION_CHUNK_MIN_CHARS = 100
 _EXTRACTION_CHUNK_BOUNDARY_RE = re.compile(r"(\n+|[。！？；!?;]+|(?<!\d)\.(?!\d))")
@@ -1036,6 +1143,12 @@ class MemoryUpdater:
             source_trace_id = _operation_trace_id(resolved_op)
             if source_trace_id:
                 metadata["last_update_trace_id"] = source_trace_id
+            grounded = ground_source_uri(
+                metadata, schema=schema, source=source,
+                extract_context=extract_context, target_uri=uri)
+            if grounded:
+                logger.info("[memory_updater] source_uri: %s (uri=%s)",
+                            grounded, uri)
             # Process fields defined in schema (apply merge_op)
             for field in schema.fields:
                 if field.name in resolved_op.memory_fields:
