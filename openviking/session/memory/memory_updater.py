@@ -139,11 +139,32 @@ def ground_source_uri(
         if _SOURCE_URI_FIELD not in names:
             return None
         written = metadata.get(_SOURCE_URI_FIELD)
-        if not isinstance(written, str) or not written.strip():
-            return None
+        # An EMPTY field is grounded too, and until 2026-08-31 it was not.
+        #
+        # This function was built to replace citations that were written and
+        # wrong. A field the model simply left blank fell out here, and by
+        # 2026-08-30 that had become the largest class of bad memory in the
+        # store: 244 of the 334 records the gate refused carried no
+        # source_uri at all, and 243 of those carried `source_extraction_id`
+        # — they came from this path.
+        #
+        # Not a cosmetic gap. 213 of them name a specific colleague as the
+        # owner of a commitment, and the roster guard can only check a name
+        # against source text; with no citation there is no text, so a
+        # commitment attributed to an invented owner — `divisi_operasional`,
+        # or two people comma-joined into one slug — cannot be caught. A
+        # session transcript IS checkable: a sampled record's cited session
+        # read back 13,387 characters and the roster found five real names in
+        # it. Filling the field turns an unjudgeable record into one the gate
+        # can actually rule on.
+        empty = not isinstance(written, str) or not written.strip()
 
-        conversation = _conversation_text(extract_context)
-        if not conversation:
+        # The conversation is only needed to test citations that exist. An
+        # empty field has none to test, and the session URI comes from
+        # `source.session_id` rather than from the text — so a blank field is
+        # grounded even when the transcript cannot be read.
+        conversation = "" if empty else _conversation_text(extract_context)
+        if not empty and not conversation:
             # Nothing to check against. Leaving the value alone is the honest
             # default: this path is also taken by non-conversation writes.
             return None
@@ -160,7 +181,7 @@ def ground_source_uri(
 
         # Line-wise: a commitment appends one URI per line as its status
         # changes, and one invented line must not discard the real ones.
-        lines = [ln for ln in written.splitlines() if ln.strip()]
+        lines = [] if empty else [ln for ln in written.splitlines() if ln.strip()]
         kept = [ln for ln in lines
                 if ln.strip() in already
                 or (_URI_SHAPE.match(ln.strip()) and ln.strip() in conversation)]
@@ -176,7 +197,13 @@ def ground_source_uri(
             getattr(source, "session_id", None) if source else None)
         if session_uri:
             metadata[_SOURCE_URI_FIELD] = session_uri
-            return "no cited URI occurs in the conversation; cited the session"
+            return ("source_uri was empty; cited the session" if empty else
+                    "no cited URI occurs in the conversation; cited the session")
+        if empty:
+            # Nothing was written and there is no session to point at. There
+            # is nothing to remove and nothing to add; the gate will refuse
+            # it as `missing_source`, which is the truthful outcome.
+            return None
         # No session to point at either. An absent citation is a fact; an
         # invented one is a claim, and only one of the two can be corrected
         # later by whoever reads it.
