@@ -1313,13 +1313,28 @@ def _inherit_source_metadata_to_merged_operations(
     where possible. If a merged output has no URI match but only one input
     source exists, copy that source; otherwise record all input source IDs as an
     ambiguous multi-source operation.
+
+    "Provenance" here is the whole ``MemoryOperationSource``, not the one
+    field the persisted record happens to show. Restoring only
+    ``extraction_id`` left ``session_id`` and ``archive_uri`` behind, and the
+    citation grounding downstream has nothing else to cite with: measured on
+    the night of 2026-08-31, four commitments by named colleagues landed with
+    an empty ``source_uri`` — logged as "no cited URI occurs in the
+    conversation and no session to cite" — which the 06:00 gate then refuses
+    as ``missing_source``. A record nobody can trace is one the roster guard
+    cannot rule on either, so the loss is not cosmetic.
     """
 
     input_by_uri: dict[str, list[ResolvedOperation]] = {}
     all_source_ids: set[str] = set()
+    source_by_id: dict[str, MemoryOperationSource] = {}
     for input_op in input_operations or []:
         op_source_ids = _operation_source_extraction_ids(input_op)
         all_source_ids.update(op_source_ids)
+        op_source = getattr(input_op, "source", None)
+        if op_source is not None:
+            for source_id in op_source_ids:
+                source_by_id.setdefault(source_id, op_source)
         for uri in list(getattr(input_op, "uris", []) or []):
             if uri:
                 input_by_uri.setdefault(uri, []).append(input_op)
@@ -1328,7 +1343,17 @@ def _inherit_source_metadata_to_merged_operations(
         return
 
     for merged_op in merged_operations or []:
-        if _operation_source_extraction_ids(merged_op):
+        merged_ids = _operation_source_extraction_ids(merged_op)
+        if merged_ids:
+            # It knows which run wrote it. That is not the same as knowing
+            # which session, and the sibling of the 2026-08-31 defect lives
+            # here: an operation that kept (or echoed) `source_extraction_id`
+            # and nothing else would skip the restore entirely and reach
+            # grounding with no session to cite. Fill the gaps, change
+            # nothing it already holds.
+            if len(merged_ids) == 1:
+                _fill_missing_source_provenance(
+                    merged_op, source_by_id.get(next(iter(merged_ids))))
             continue
         matched_inputs: list[ResolvedOperation] = []
         for uri in list(getattr(merged_op, "uris", []) or []):
@@ -1339,22 +1364,64 @@ def _inherit_source_metadata_to_merged_operations(
             for source_id in _operation_source_extraction_ids(input_op)
         }
         if len(matched_ids) == 1:
-            _set_operation_source_extraction_id(merged_op, next(iter(matched_ids)))
+            source_id = next(iter(matched_ids))
+            _set_operation_source_extraction_id(
+                merged_op, source_id, template=source_by_id.get(source_id))
         elif len(matched_ids) > 1:
             merged_op.memory_fields["source_extraction_ids"] = sorted(matched_ids)
         elif len(all_source_ids) == 1:
-            _set_operation_source_extraction_id(merged_op, next(iter(all_source_ids)))
+            source_id = next(iter(all_source_ids))
+            _set_operation_source_extraction_id(
+                merged_op, source_id, template=source_by_id.get(source_id))
         else:
             merged_op.memory_fields["source_extraction_ids"] = sorted(all_source_ids)
 
 
-def _set_operation_source_extraction_id(op: ResolvedOperation, extraction_id: str) -> None:
+# Everything a MemoryOperationSource carries besides `extraction_id`. Named
+# rather than copied wholesale so a field added upstream shows up here as a
+# conflict instead of silently going unrestored.
+_SOURCE_PROVENANCE_FIELDS = ("session_id", "archive_uri", "task_id",
+                             "trace_id", "extracted_at")
+
+
+def _set_operation_source_extraction_id(
+    op: ResolvedOperation,
+    extraction_id: str,
+    *,
+    template: MemoryOperationSource | None = None,
+) -> None:
+    """Reattach provenance to one merged operation.
+
+    `template` is the input operation's own source. Without it this can only
+    restore the extraction id, and an operation whose source says which run
+    wrote it but not which session cannot be cited by
+    `memory_updater.ground_source_uri` — see that function and the note in
+    the caller.
+    """
     op.memory_fields["source_extraction_id"] = extraction_id
     source = getattr(op, "source", None)
     if source is None:
-        op.source = MemoryOperationSource(extraction_id=extraction_id)
+        source = MemoryOperationSource(extraction_id=extraction_id)
+        op.source = source
     elif not getattr(source, "extraction_id", None):
         source.extraction_id = extraction_id
+    _fill_missing_source_provenance(op, template)
+
+
+def _fill_missing_source_provenance(
+    op: ResolvedOperation,
+    template: MemoryOperationSource | None,
+) -> None:
+    """Copy provenance the operation lacks. Never overwrite what it has."""
+    source = getattr(op, "source", None)
+    if source is None or template is None or source is template:
+        return
+    for name in _SOURCE_PROVENANCE_FIELDS:
+        if getattr(source, name, None):
+            continue        # what the merged op already knows wins
+        value = getattr(template, name, None)
+        if value:
+            setattr(source, name, value)
 
 
 def enforce_merge_group_peer_id(
