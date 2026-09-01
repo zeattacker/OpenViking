@@ -557,9 +557,23 @@ After exploring, analyze the conversation and output ALL memory write/edit/delet
             search_query = self._build_prefetch_search_query()
             if not search_query:
                 search_query = "conversation"
+            # The candidate window, and it was five. `search_files` defaults
+            # to limit=5 and nothing passed one, so every extraction decided
+            # "does this fact already exist?" against five records out of
+            # ~2,900 — while the store, asked directly, returns the right
+            # ones at score 1.0. Measured on the night of 2026-08-31: one
+            # decision about PTM slicing had already been written four
+            # separate times, three of which that same query returns at 1.0.
+            #
+            # Follows `prefetch_search_topn`, which is what the operator sets
+            # when they mean "how many existing records may this look at":
+            # searching for fewer than we intend to read is incoherent, and
+            # under `eager_prefetch: false` this list IS the candidate set the
+            # model may `read` from.
             search_uris = await self.search_files(
                 query=search_query,
                 search_uris=dir_list,
+                limit=max(self._prefetch_search_topn, 5),
             )
             result_value = search_uris
             if self._eager_prefetch:
