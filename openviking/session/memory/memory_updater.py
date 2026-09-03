@@ -102,6 +102,46 @@ def _conversation_text(extract_context: Any) -> str:
     return "\n".join(out)
 
 
+# The scheme that names a document in this deployment's corpus. Deliberately
+# an allowlist and deliberately short: the conversation also carries the
+# document's own body, and that body carries `https://docs.google.com/...`
+# in its frontmatter. Counting those as candidates would make every
+# conversation ambiguous and the rule would never fire.
+_DOCUMENT_SCHEMES = ("qmd://",)
+# A corpus path contains spaces — `qmd://zexus-shared/02. ADMINISTRASI/…` —
+# so the usual "URI is a run of non-whitespace" regex truncates it at the
+# first folder with a space in its name. These paths appear in exactly two
+# shapes, and both are delimited by something better than whitespace: on a
+# line of their own (the extraction prompt writes the URI that way), or
+# inside backticks (the card body does). Anything else — a path mid-sentence
+# with spaces in it — has no reliable end, and guessing one is how a citation
+# to a folder gets written instead of a citation to a document.
+_BACKTICKED = re.compile(r"`([^`\n]+)`")
+
+
+def _document_uris_in(conversation: str) -> set:
+    """Every corpus document URI the conversation names, unambiguously."""
+    found = set()
+    for line in (conversation or "").splitlines():
+        for quoted in _BACKTICKED.findall(line):
+            if quoted.strip().startswith(_DOCUMENT_SCHEMES):
+                found.add(quoted.strip())
+        bare = line.strip().strip("\"'")
+        if bare.startswith(_DOCUMENT_SCHEMES):
+            found.add(bare)
+    return found
+
+
+def _lone_document_uri(conversation: str) -> Optional[str]:
+    """The one corpus document this conversation names, or None.
+
+    None when there are none and — just as important — when there are
+    several. See the caller for why ambiguity must not be resolved here.
+    """
+    found = _document_uris_in(conversation)
+    return found.pop() if len(found) == 1 else None
+
+
 def _session_uri(target_uri: str, session_id: Optional[str]) -> Optional[str]:
     """`viking://user/<u>/sessions/<id>`, taking the user from the target."""
     if not session_id or not target_uri.startswith("viking://user/"):
@@ -157,7 +197,7 @@ def ground_source_uri(
         # empty field has none to test, and the session URI comes from
         # `source.session_id` rather than from the text — so a blank field is
         # grounded even when the transcript cannot be read.
-        conversation = "" if empty else _conversation_text(extract_context)
+        conversation = _conversation_text(extract_context)
         if not empty and not conversation:
             # Nothing to check against. Leaving the value alone is the honest
             # default: this path is also taken by non-conversation writes.
@@ -185,6 +225,32 @@ def ground_source_uri(
                 return "dropped %d cited URI(s) absent from the conversation" % (
                     len(lines) - len(kept))
             return None
+
+        # Before the session: the document the conversation itself carries.
+        #
+        # A session URI is honest provenance but a weaker one, and for a
+        # whole class of writes the better address was in front of us the
+        # entire time. `shift publish` opens one session per document and
+        # puts that document's URI verbatim in the first message; the model
+        # is then asked to copy a constant into every record, and it slips —
+        # a dropped `.md`, a retyped path — so nothing it wrote occurs in the
+        # conversation and this fell through to the session.
+        #
+        # Measured on the night of 2026-09-02: 19 publish sessions, every one
+        # of them carrying exactly one `qmd://` URI, 119 records written. The
+        # answer to "which document" was in the transcript for all 119.
+        #
+        # Only when there is exactly one. Two documents in a conversation
+        # make the question genuinely ambiguous, and guessing between them
+        # manufactures a citation that looks right — the failure this whole
+        # function exists to prevent.
+        document_uri = _lone_document_uri(conversation)
+        if document_uri:
+            metadata[_SOURCE_URI_FIELD] = document_uri
+            return ("source_uri was empty; cited the document the "
+                    "conversation carries" if empty else
+                    "no cited URI occurs in the conversation; cited the "
+                    "document it carries")
 
         session_uri = _session_uri(
             target_uri,
