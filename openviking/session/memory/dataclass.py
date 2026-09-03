@@ -219,6 +219,36 @@ class MemoryField(BaseModel):
     init_value: Optional[str] = Field(None, description="Initial value for this field")
 
 
+class RefuseRule(BaseModel):
+    """One shape a memory type refuses to write.
+
+    A schema can say what a record must look like; until now it had no way
+    to say what a record must not be. The gap showed as 87 events whose
+    subject was a kanban card — the shift extracting its own work into the
+    register meant for the company. A guard downstream can report those; only
+    the writer can decline to make them.
+
+    Deliberately a regex over one named field rather than anything cleverer:
+    the rule has to be readable in the YAML beside the field it judges, and
+    a rule nobody can read is a rule nobody will correct.
+    """
+
+    field: str = Field(..., description="Field name the pattern is tested against")
+    matches: str = Field(..., description="Python regex; a search (not a full match)")
+    why: str = Field("", description="Reason, logged when a record is refused")
+
+    def rejects(self, fields: dict) -> bool:
+        import re as _re
+
+        value = str((fields or {}).get(self.field) or "")
+        if not value:
+            return False
+        try:
+            return bool(_re.search(self.matches, value, _re.IGNORECASE))
+        except _re.error:
+            return False
+
+
 class MemoryTypeSchema(BaseModel):
     """Memory type schema definition."""
 
@@ -249,6 +279,13 @@ class MemoryTypeSchema(BaseModel):
     )
     overview_template: Optional[str] = Field(
         None, description="Overview template for auto-generating .overview.md files"
+    )
+    refuse_when: List["RefuseRule"] = Field(
+        default_factory=list,
+        description=(
+            "Records this type must never write. Each rule is a regex over one "
+            "field; a match drops the operation before it reaches disk."
+        ),
     )
 
     def filename_has_variables(self):

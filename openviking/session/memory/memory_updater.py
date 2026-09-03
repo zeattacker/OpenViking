@@ -1588,6 +1588,23 @@ class MemoryUpdater:
 
         memory_type = resolved_op.memory_type
         schema = self._registry.get(memory_type)
+
+        # What this type refuses to write. Declared in the schema YAML beside
+        # the fields it judges — see `RefuseRule`. A guard downstream can
+        # report a record that should not exist; only the writer can decline
+        # to make it, and 87 kanban-card "events" is what the difference
+        # looks like after two weeks.
+        refusals = list(getattr(schema, "refuse_when", None) or [])
+        if refusals:
+            fields_for_rules = dict(getattr(resolved_op, "memory_fields", None) or {})
+            for rule in refusals:
+                if rule.rejects(fields_for_rules):
+                    logger.info(
+                        "[memory_updater] refused by schema rule: type=%s "
+                        "field=%s uris=%s why=%s",
+                        memory_type, rule.field, resolved_op.uris, rule.why)
+                    return
+
         # Process each URI independently
         for uri in resolved_op.uris:
             source_content = resolved_op.old_memory_file_content

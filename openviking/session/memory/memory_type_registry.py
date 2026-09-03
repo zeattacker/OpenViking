@@ -12,7 +12,8 @@ import yaml
 
 from openviking.core.namespace import user_space_fragment
 from openviking.prompts.manager import PromptManager
-from openviking.session.memory.dataclass import MemoryField, MemoryTypeSchema
+from openviking.session.memory.dataclass import (MemoryField, MemoryTypeSchema,
+                                                RefuseRule)
 from openviking.session.memory.merge_op import MergeOp
 from openviking.session.memory.merge_op.base import FieldType
 from openviking.session.memory.utils.template_utils import TemplateUtils
@@ -217,6 +218,7 @@ class MemoryTypeRegistry:
             stage=stage,
             peer_enabled=data.get("peer_enabled", True),
             overview_template=data.get("overview_template"),
+            refuse_when=[RefuseRule(**r) for r in (data.get("refuse_when") or [])],
         )
 
     async def initialize_memory_files(
