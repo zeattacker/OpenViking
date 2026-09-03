@@ -447,6 +447,15 @@ class ExtractLoop:
                         op for op in final_operations.upsert_operations
                         if _operation_target(op) not in broken_targets
                     ]
+                    # Logged unconditionally: on 2026-09-04 a live run entered
+                    # this branch and the merge below never announced itself,
+                    # and there was no way to tell "carried nothing" from
+                    # "never ran". One number settles it.
+                    tracer.info(
+                        f"patch repair carry: {len(self._repair_carried)} kept, "
+                        f"{len(broken_targets)} broken, "
+                        f"{len(final_operations.upsert_operations)} total",
+                        console=True)
                     messages.append(
                         {
                             "role": "user",
