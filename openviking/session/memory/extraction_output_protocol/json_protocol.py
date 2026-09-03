@@ -110,8 +110,15 @@ class JsonExtractionOutputProtocol(ExtractionOutputProtocol):
             "Do not use match text from the conversation or from another page. "
             "If you copy from numbered read output, exclude the `line_number<TAB>` prefix from SEARCH, REPLACE, and DELETE text. "
             "If found_in_other_uris is non-empty, diagnose this as a possible page_id mismatch and choose the correct target page_id or rewrite the patch for the current page_id; do not silently move the patch. "
-            "Regenerate the complete operations JSON, including previous successful operations and fixed failed operations. "
-            "Output ONLY the complete JSON object matching the required schema.\n\n"
+            # Was: "Regenerate the complete operations JSON, including previous
+            # successful operations". Asking for everything back got everything
+            # rewritten — on 2026-09-03 four operations were renamed and a
+            # fifth vanished. The ones that worked are kept by the caller now
+            # (`extract_loop.merge_repaired_operations`), so they must not be
+            # sent again under new names.
+            "Return ONLY the failed operations listed below, repaired. "
+            "The operations that already succeeded are kept and must NOT be repeated. "
+            "Output ONLY a JSON object matching the required schema.\n\n"
             f"Failed patch operations:\n{details}"
         )
 

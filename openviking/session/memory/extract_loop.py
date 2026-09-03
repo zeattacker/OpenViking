@@ -114,6 +114,47 @@ def _preview_text(content: str, *, limit: int = 240) -> str:
     return text[: limit - 3] + "..."
 
 
+def _operation_target(operation: Any) -> str:
+    """The file an operation writes to — its identity for repair merging."""
+    uris = list(getattr(operation, "uris", None) or [])
+    if uris:
+        return str(uris[0])
+    old = getattr(operation, "old_memory_file_content", None)
+    return str(getattr(old, "uri", "") or "")
+
+
+def merge_repaired_operations(carried: List[Any], returned: List[Any],
+                              broken: set) -> Tuple[List[Any], str]:
+    """Put a repair round's answer back together with what already worked.
+
+    The loop used to ask the model to "regenerate the complete operations
+    JSON, including previous successful operations" whenever one
+    SEARCH/REPLACE patch failed to apply. Traced on 2026-09-03: iteration 4
+    produced five events, one patch failed validation, and iteration 5 —
+    rewriting all of it — renamed the four survivors and dropped the fifth
+    entirely. The dropped one was the only cross-document observation in the
+    batch, the kind of thing single-document extraction cannot produce at
+    all. Nothing reported the loss; `final_operations` is simply whatever
+    the last iteration said.
+
+    So the good operations are carried, not re-asked for. `returned` should
+    hold only repairs — but a model that ignores that and regenerates
+    everything must not have its work doubled, so a round that reaches
+    beyond the broken targets is taken whole, exactly as before.
+    """
+    if not carried:
+        return returned, "no carry"
+    reached = {_operation_target(op) for op in returned}
+    if reached - set(broken):
+        # It rewrote more than it was asked to. Trusting both halves here
+        # would write the same fact twice under two names.
+        return returned, "full regeneration — carried operations dropped"
+    by_target = {_operation_target(op): op for op in carried}
+    for op in returned:
+        by_target[_operation_target(op)] = op
+    return list(by_target.values()), f"carried {len(carried)}, repaired {len(returned)}"
+
+
 class ExtractLoop:
     """
     Simplified ReAct orchestrator for memory updates.
@@ -172,6 +213,9 @@ class ExtractLoop:
         self._isolation_handler = isolation_handler
         # Track format error retry (max 1 retry)
         self._format_retry_count = 0
+        # What a patch-repair round must not be asked to reproduce.
+        self._repair_carried: List[Any] = []
+        self._repair_broken_targets: set = set()
         self._last_llm_failure_kind: Optional[str] = None
         self._last_llm_failure_content: str = ""
         self._last_parse_error: Optional[str] = None
@@ -206,6 +250,8 @@ class ExtractLoop:
         tools_used: List[Dict[str, Any]] = []
         # Reset format retry counter for each run
         self._format_retry_count = 0
+        self._repair_carried = []
+        self._repair_broken_targets = set()
         patch_repair_count = 0
         resolution_repair_count = 0
         pending_resolution_repair: Optional[Tuple[ResolvedOperations, List]] = None
@@ -349,6 +395,14 @@ class ExtractLoop:
                 else:
                     final_operations = candidate_operations
                     raw_links = candidate_links
+                if self._repair_carried:
+                    merged, why = merge_repaired_operations(
+                        self._repair_carried,
+                        list(final_operations.upsert_operations),
+                        self._repair_broken_targets)
+                    tracer.info(f"patch repair merge: {why}", console=True)
+                    final_operations.upsert_operations = merged
+                    self._repair_carried = []
                 resolution_issues = self._retryable_resolution_issues(final_operations)
                 if resolution_issues and resolution_repair_count == 0:
                     resolution_repair_count += 1
@@ -387,6 +441,12 @@ class ExtractLoop:
                     patch_repair_count += 1
                     max_iterations += 1
                     self._disable_tools_for_iteration = True
+                    broken_targets = {str(e.get("uri") or "") for e in patch_errors}
+                    self._repair_broken_targets = broken_targets
+                    self._repair_carried = [
+                        op for op in final_operations.upsert_operations
+                        if _operation_target(op) not in broken_targets
+                    ]
                     messages.append(
                         {
                             "role": "user",

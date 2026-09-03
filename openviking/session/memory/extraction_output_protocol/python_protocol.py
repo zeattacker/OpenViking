@@ -358,8 +358,11 @@ class PythonExtractionOutputProtocol(ExtractionOutputProtocol):
             "use text from the conversation or the new facts you intend to add as a search anchor. "
             "If you copy from numbered read output, exclude the `line_number<TAB>` prefix. If the "
             "change is too broad for a clean snippet, use obj.field.update(complete_new_value) instead. "
-            "Regenerate the complete restricted Python SDK program, including previous successful "
-            "operations and fixed failed operations. Output only Python code."
+            # Zexus: the caller carries the operations that already succeeded
+            # (`extract_loop.merge_repaired_operations`); asking for the whole
+            # program back got every survivor renamed and one dropped.
+            "Re-emit ONLY the failed edits listed below, repaired. The operations that "
+            "already succeeded are kept and must NOT be repeated. Output only Python code."
             "\n\nFailed edits:\n" + details
         )
 
