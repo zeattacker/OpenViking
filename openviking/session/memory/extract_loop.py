@@ -80,6 +80,47 @@ def _preview_text(content: str, *, limit: int = 240) -> str:
     return text[: limit - 3] + "..."
 
 
+def _operation_target(operation: Any) -> str:
+    """The file an operation writes to — its identity for repair merging."""
+    uris = list(getattr(operation, "uris", None) or [])
+    if uris:
+        return str(uris[0])
+    old = getattr(operation, "old_memory_file_content", None)
+    return str(getattr(old, "uri", "") or "")
+
+
+def merge_repaired_operations(carried: List[Any], returned: List[Any],
+                              broken: set) -> Tuple[List[Any], str]:
+    """Put a repair round's answer back together with what already worked.
+
+    The loop used to ask the model to "regenerate the complete operations
+    JSON, including previous successful operations" whenever one
+    SEARCH/REPLACE patch failed to apply. Traced on 2026-09-03: iteration 4
+    produced five events, one patch failed validation, and iteration 5 —
+    rewriting all of it — renamed the four survivors and dropped the fifth
+    entirely. The dropped one was the only cross-document observation in the
+    batch, the kind of thing single-document extraction cannot produce at
+    all. Nothing reported the loss; `final_operations` is simply whatever
+    the last iteration said.
+
+    So the good operations are carried, not re-asked for. `returned` should
+    hold only repairs — but a model that ignores that and regenerates
+    everything must not have its work doubled, so a round that reaches
+    beyond the broken targets is taken whole, exactly as before.
+    """
+    if not carried:
+        return returned, "no carry"
+    reached = {_operation_target(op) for op in returned}
+    if reached - set(broken):
+        # It rewrote more than it was asked to. Trusting both halves here
+        # would write the same fact twice under two names.
+        return returned, "full regeneration — carried operations dropped"
+    by_target = {_operation_target(op): op for op in carried}
+    for op in returned:
+        by_target[_operation_target(op)] = op
+    return list(by_target.values()), f"carried {len(carried)}, repaired {len(returned)}"
+
+
 class ExtractLoop:
     """
     Simplified ReAct orchestrator for memory updates.
@@ -125,6 +166,9 @@ class ExtractLoop:
         self._isolation_handler = isolation_handler
         # Track format error retry (max 1 retry)
         self._format_retry_count = 0
+        # What a patch-repair round must not be asked to reproduce.
+        self._repair_carried: List[Any] = []
+        self._repair_broken_targets: set = set()
         self._last_llm_failure_kind: Optional[str] = None
         self._last_llm_failure_content: str = ""
 
@@ -157,6 +201,8 @@ class ExtractLoop:
         tools_used: List[Dict[str, Any]] = []
         # Reset format retry counter for each run
         self._format_retry_count = 0
+        self._repair_carried = []
+        self._repair_broken_targets = set()
         patch_repair_count = 0
 
         # 从 provider 获取 schemas（内部自动加载 registry）
@@ -282,6 +328,14 @@ The final output of the model must strictly follow the JSON Schema format shown 
             # If model returned final operations, check if refetch is needed
             if operations is not None:
                 final_operations, raw_links = await self.resolve_operations(operations)
+                if self._repair_carried:
+                    merged, why = merge_repaired_operations(
+                        self._repair_carried,
+                        list(final_operations.upsert_operations),
+                        self._repair_broken_targets)
+                    tracer.info(f"patch repair merge: {why}", console=True)
+                    final_operations.upsert_operations = merged
+                    self._repair_carried = []
                 # Check if any write_uris target existing files that weren't read
                 refetch_uris = await self._check_unread_existing_files(final_operations)
                 if refetch_uris:
@@ -299,6 +353,12 @@ The final output of the model must strictly follow the JSON Schema format shown 
                     patch_repair_count += 1
                     max_iterations += 1
                     self._disable_tools_for_iteration = True
+                    broken_targets = {str(e.get("uri") or "") for e in patch_errors}
+                    self._repair_broken_targets = broken_targets
+                    self._repair_carried = [
+                        op for op in final_operations.upsert_operations
+                        if _operation_target(op) not in broken_targets
+                    ]
                     messages.append(
                         {
                             "role": "user",
@@ -855,8 +915,14 @@ The final output of the model must strictly follow the JSON Schema format shown 
             "Do not use SEARCH text from the conversation or from another page. "
             "If you copy from numbered read output, exclude the `line_number<TAB>` prefix from SEARCH and REPLACE text. "
             "If found_in_other_uris is non-empty, diagnose this as a possible page_id mismatch and choose the correct target page_id or rewrite the patch for the current page_id; do not silently move the patch. "
-            "Regenerate the complete operations JSON, including previous successful operations and fixed failed operations. "
-            "Output ONLY the complete JSON object matching the required schema.\n\n"
+            # Was: "Regenerate the complete operations JSON, including previous
+            # successful operations". Asking for everything back got everything
+            # rewritten — on 2026-09-03 four operations were renamed and a
+            # fifth vanished. The ones that worked are kept by the caller now,
+            # so they must not be sent again under new names.
+            "Return ONLY the failed operations listed below, repaired. "
+            "The operations that already succeeded are kept and must NOT be repeated. "
+            "Output ONLY a JSON object matching the required schema.\n\n"
             f"Failed patch operations:\n{details}"
         )
 
