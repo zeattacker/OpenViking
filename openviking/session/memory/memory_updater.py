@@ -979,6 +979,61 @@ def _same_batch_delete_conflict_key(uri: str) -> str:
     return str(uri or "").rstrip("/").casefold()
 
 
+# Words that name nothing on their own: a verb wrapped around the work, a
+# preposition, an affix the writer happened to choose. Removing them is what
+# makes `ptm_belanja_masalah_diperdalam` and `memperdalam_belanja_masalah_ptm`
+# the same key.
+_KEY_STOP = frozenset("""
+yang dan di ke dari pada untuk dengan telah sudah akan tidak belum ada adalah
+oleh sebagai dalam atau juga masih itu ini serta per dapat sedang setelah
+karena bahwa agar bagi menyusun penyusunan membuat pembuatan melakukan
+pelaksanaan menyelesaikan penyelesaian memperdalam pendalaman melanjutkan
+lanjut lanjutan menyampaikan penyampaian menetapkan penetapan mengerjakan
+pengerjaan dibuat dilakukan diperdalam terselesaikan
+""".split())
+
+_KEY_WORD = re.compile(r"[a-z0-9]+")
+
+
+def canonical_key(name: str) -> str:
+    """One key for two spellings of the same obligation.
+
+    The duplicate the shift keeps producing is not a near-miss the embedding
+    window can catch by being wider — it is the same words in a different
+    order, or with a different verb wrapped around them. Measured over the
+    company store on 2026-09-04: 202 pairs share an owner and an object and
+    differ only in slug.
+
+        ptm_belanja_masalah_diperdalam     memperdalam_belanja_masalah_ptm
+        sop_belanja_masalah_dibuat         menyusun_sop_belanja_masalah
+        riset_alternatif_teknologi         lanjut_riset_alternatif_teknologi
+
+    Sorting the significant words folds all three pairs. It deliberately does
+    NOT fold abbreviations — `cr` against `change_request` stays two keys,
+    because deciding those are the same is a judgement about the corpus, not
+    about spelling, and a key that guesses is worse than one that misses.
+
+    Every token that is not a stop word counts, however short. An earlier
+    version dropped words of two characters or fewer, and measured against
+    the store on 2026-09-04 that folded four distinct records into one:
+
+        rekonsiliasi_komitmen_6_26_selesai    rekonsiliasi_komitmen_25_26_selesai
+        rekonsiliasi_komitmen_9_26_selesai    rekonsiliasi_komitmen_5_26_selesai
+
+    The numbers ARE the record. `_l1` against `_go`, `cr` against `pm`, are
+    the same hazard. A short token is not an insignificant one, and this key
+    merges files — it has to miss rather than guess.
+
+    Known misses, accepted: affix pairs (`pengurutan`/`urutan`) and the same
+    obligation written in two languages (`gtm_strategy_preparation` against
+    `persiapan_strategi_gtm`). Both need a judgement about words, not a rule
+    about spelling.
+    """
+    words = sorted({w for w in _KEY_WORD.findall((name or "").lower())
+                    if w not in _KEY_STOP})
+    return "_".join(words)
+
+
 class MemoryUpdater:
     """
     Applies MemoryOperations to storage.
@@ -1158,6 +1213,21 @@ class MemoryUpdater:
             tracer.error(
                 f"Skipping unresolved memory operation: {error_target}: {resolution_error}"
             )
+
+        # A second slug for one obligation. The path was chosen upstream from
+        # whatever the model called this thing; before creating a file, look
+        # for a sibling that already holds it under another name. See
+        # `canonical_key` — the failure is a reordering, not a near-miss, so
+        # a wider similarity window never reaches it.
+        #
+        # This must happen HERE, before `uri_remap` and
+        # `_distribute_links_to_operations`, and not inside `_apply_upsert`:
+        # everything below keys off `op.uris` — link distribution, the
+        # same-batch delete guard, the vectorize map, the directories whose
+        # overview is regenerated. Redirecting after they are built would
+        # attach a record's links to a URI nothing wrote. The batch's links
+        # are remapped with the redirect for the same reason.
+        await self._redirect_to_canonical_siblings(applicable_upserts, operations, ctx)
 
         uri_remap = dict(getattr(operations, "delete_replacements", {}) or {})
         original_links = list(getattr(operations, "resolved_links", []) or [])
@@ -1574,6 +1644,86 @@ class MemoryUpdater:
                     )
             except Exception as exc:
                 logger.warning("Failed to sync resource refs for %s: %s", uri, exc)
+
+    async def _redirect_to_canonical_siblings(
+        self,
+        upserts: List[ResolvedOperation],
+        operations: ResolvedOperations,
+        ctx: RequestContext,
+    ) -> None:
+        """Point new-file upserts at the sibling that already holds the record.
+
+        Identity decisions the model made explicitly are left alone: a rename
+        (URI migration) and a replacement target both feed `delete_replacements`,
+        and moving their target would leave the delete side pointing at a file
+        nothing wrote — or, when the sibling IS the rename source, delete the
+        record just written into it. A sibling scheduled for deletion in this
+        batch is not a valid home either.
+        """
+        viking_fs = self._get_viking_fs()
+        replacement_targets = set(
+            (getattr(operations, "delete_replacements", {}) or {}).values()
+        )
+        deleting = {
+            file.uri for file in (getattr(operations, "delete_file_contents", None) or [])
+            if file.uri
+        }
+        redirects: Dict[str, str] = {}
+        for resolved_op in upserts:
+            if self._is_uri_migration(resolved_op):
+                continue
+            new_uris = []
+            for uri in resolved_op.uris:
+                target = uri
+                if uri not in replacement_targets:
+                    target = await self._canonical_uri(uri, viking_fs, ctx, exclude=deleting)
+                if target != uri:
+                    redirects[uri] = target
+                new_uris.append(target)
+            resolved_op.uris = new_uris
+        if redirects:
+            operations.resolved_links = remap_stored_links(
+                list(getattr(operations, "resolved_links", []) or []), redirects
+            )
+
+    async def _canonical_uri(self, uri: str, viking_fs, ctx, exclude=frozenset()) -> str:
+        """``uri``, or the sibling that already holds this record.
+
+        Only when the file does not exist yet: an update addressed to a real
+        file is not a duplicate, whatever it is called. Never raises — a
+        listing that fails means the write proceeds exactly as before.
+        """
+        try:
+            if not uri.endswith(".md"):
+                return uri
+            try:
+                if await viking_fs.read_file(uri, ctx=ctx):
+                    return uri
+            except Exception:
+                pass
+
+            directory, _, filename = uri.rpartition("/")
+            key = canonical_key(filename[:-3])
+            if not key or not directory:
+                return uri
+
+            entries = await viking_fs.ls(directory, ctx=ctx)
+            for entry in entries or []:
+                name = str(entry.get("name") or entry.get("uri") or "")
+                name = name.rsplit("/", 1)[-1]
+                if not name.endswith(".md") or name == filename:
+                    continue
+                if f"{directory}/{name}" in exclude:
+                    continue
+                if canonical_key(name[:-3]) == key:
+                    logger.info(
+                        "[memory_updater] canonical key matched an existing "
+                        "record: %s <- %s (key=%s)", name, filename, key)
+                    return f"{directory}/{name}"
+        except Exception as exc:  # noqa: BLE001
+            logger.warning("[memory_updater] canonical key check failed for "
+                           "%s: %s", uri, exc)
+        return uri
 
     async def _apply_upsert(
         self,
